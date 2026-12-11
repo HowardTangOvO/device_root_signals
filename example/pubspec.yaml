@@ -1,0 +1,16 @@
+name: device_root_signals_example
+description: Displays a local root signal report.
+publish_to: none
+
+environment:
+  sdk: ^3.12.0
+  flutter: '>=3.44.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  device_root_signals:
+    path: ..
+
+flutter:
+  uses-material-design: true

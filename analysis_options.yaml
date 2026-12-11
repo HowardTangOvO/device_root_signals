@@ -1,0 +1,10 @@
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+linter:
+  rules:
+    - annotate_overrides
+    - avoid_print
+    - prefer_final_locals
