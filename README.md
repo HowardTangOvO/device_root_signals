@@ -7,7 +7,7 @@ hide signals, and legitimate system configurations can produce some of them.
 
 ## Setup
 
-Add `device_root_signals: 0.1.0-dev.2` to your Flutter app's dependencies.
+Add `device_root_signals: 0.1.0-dev.3` to your Flutter app's dependencies.
 The package requires Flutter 3.44+ and Dart 3.12+. The Android library uses
 compile SDK 36 and Java 17, with a minimum of API 24. AGP 9 with built-in Kotlin
 in a Flutter host requires Flutter 3.47+. On Flutter 3.44, use Flutter's

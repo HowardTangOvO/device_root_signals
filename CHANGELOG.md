@@ -1,3 +1,7 @@
+## 0.1.0-dev.3
+
+- Runs independent iOS jailbreak probes in parallel while preserving signal order and error handling.
+
 ## 0.1.0-dev.2
 
 - Adds Android evidence from bounded Magisk mount records, executable root-tool metadata, and set-user-ID system `su` metadata.

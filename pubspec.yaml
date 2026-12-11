@@ -1,6 +1,6 @@
 name: device_root_signals
 description: Local, typed indicators of Android root and iOS jailbreak, with explicit unsupported and failure states.
-version: 0.1.0-dev.2
+version: 0.1.0-dev.3
 repository: https://github.com/HowardTangOvO/device_root_signals
 issue_tracker: https://github.com/HowardTangOvO/device_root_signals/issues
 topics:

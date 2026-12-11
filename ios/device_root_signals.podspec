@@ -1,6 +1,6 @@
 Pod::Spec.new do |spec|
   spec.name = 'device_root_signals'
-  spec.version = '0.1.0-dev.2'
+  spec.version = '0.1.0-dev.3'
   spec.summary = 'Local indicators of iOS jailbreak.'
   spec.homepage = 'https://github.com/HowardTangOvO/device_root_signals'
   spec.license = { :type => 'MIT', :file => '../LICENSE' }
