@@ -31,8 +31,10 @@ public final class DeviceRootSignalsPlugin: NSObject, FlutterPlugin {
             return
         }
         #endif
+        // Older Dart clients reject unfamiliar signal IDs.
+        let includeExtended = call.arguments as? Bool == true
         Self.worker.async {
-            let report = checkIOS()
+            let report = checkIOS(includeExtended: includeExtended)
             DispatchQueue.main.async {
                 result(["status": report.status, "signals": report.signals])
             }

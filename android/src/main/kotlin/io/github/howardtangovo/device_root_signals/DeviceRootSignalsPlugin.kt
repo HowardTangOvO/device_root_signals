@@ -17,7 +17,8 @@ class DeviceRootSignalsPlugin : FlutterPlugin {
         ).also { channel ->
             channel.setMethodCallHandler { call, reply ->
                 if (call.method == "check") {
-                    val report = checkAndroid()
+                    // Older Dart clients reject unfamiliar signal IDs.
+                    val report = checkAndroid(includeExtended = call.arguments == true)
                     reply.success(mapOf("status" to report.status, "signals" to report.signals))
                 } else {
                     reply.notImplemented()

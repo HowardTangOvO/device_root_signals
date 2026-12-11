@@ -82,6 +82,31 @@ enum RootSignalKind {
     'ios.restricted_directory_accessible',
     RootSignalPlatform.ios,
     RootSignalStrength.moderate,
+  ),
+  androidMagiskMount(
+    'android.magisk_mount',
+    RootSignalPlatform.android,
+    RootSignalStrength.strong,
+  ),
+  androidRootToolExecutable(
+    'android.root_tool_executable',
+    RootSignalPlatform.android,
+    RootSignalStrength.strong,
+  ),
+  androidPrivilegedSu(
+    'android.privileged_su',
+    RootSignalPlatform.android,
+    RootSignalStrength.strong,
+  ),
+  iosRootlessBootstrapPair(
+    'ios.rootless_bootstrap_pair',
+    RootSignalPlatform.ios,
+    RootSignalStrength.strong,
+  ),
+  iosLegacyBootstrapPair(
+    'ios.legacy_bootstrap_pair',
+    RootSignalPlatform.ios,
+    RootSignalStrength.strong,
   );
 
   const RootSignalKind(this.id, this.platform, this.strength);
@@ -150,7 +175,7 @@ final class DeviceRootSignals {
 
     try {
       final reply = await _channel
-          .invokeMethod<Object?>('check')
+          .invokeMethod<Object?>('check', true)
           .timeout(deadline);
       return _decode(platform, reply);
     } on TimeoutException {

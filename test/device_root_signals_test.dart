@@ -17,7 +17,7 @@ void main() {
   void replyWith(String status, List<String> signals) {
     messenger.setMockMethodCallHandler(channel, (call) async {
       expect(call.method, 'check');
-      expect(call.arguments, isNull);
+      expect(call.arguments, isTrue);
       return {'status': status, 'signals': signals};
     });
   }
@@ -60,6 +60,51 @@ void main() {
       RootSignalKind.androidTestKeys,
       RootSignalKind.androidNonProductionSu,
     ]);
+  });
+
+  test(
+    'maps the three extended Android identifiers to strong evidence',
+    () async {
+      replyWith('complete', [
+        'android.magisk_mount',
+        'android.root_tool_executable',
+        'android.privileged_su',
+      ]);
+      final report = await detector.check();
+      expect(report.status, RootSignalStatus.evidenceFound);
+      expect(report.evidence, [
+        RootSignalKind.androidMagiskMount,
+        RootSignalKind.androidRootToolExecutable,
+        RootSignalKind.androidPrivilegedSu,
+      ]);
+      expect(
+        report.evidence.map((kind) => kind.strength),
+        everyElement(RootSignalStrength.strong),
+      );
+    },
+  );
+
+  test('maps old and paired iOS identifiers in a partial report', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    replyWith('probe_failed', [
+      'ios.bootstrap_visible',
+      'ios.rootless_bootstrap_pair',
+      'ios.rootless_bootstrap_pair',
+      'ios.legacy_bootstrap_pair',
+    ]);
+    final report = await detector.check();
+    expect(report.status, RootSignalStatus.failed);
+    expect(report.failure, RootSignalFailure.probeFailed);
+    expect(report.evidence, [
+      RootSignalKind.iosBootstrapVisible,
+      RootSignalKind.iosRootlessBootstrapPair,
+      RootSignalKind.iosLegacyBootstrapPair,
+    ]);
+    expect(report.evidence.first.strength, RootSignalStrength.moderate);
+    expect(
+      report.evidence.skip(1).map((kind) => kind.strength),
+      everyElement(RootSignalStrength.strong),
+    );
   });
 
   test(

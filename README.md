@@ -7,7 +7,7 @@ hide signals, and legitimate system configurations can produce some of them.
 
 ## Setup
 
-Add `device_root_signals: 0.1.0-dev.1` to your Flutter app's dependencies.
+Add `device_root_signals: 0.1.0-dev.2` to your Flutter app's dependencies.
 The package requires Flutter 3.44+ and Dart 3.12+. The Android library uses
 compile SDK 36 and Java 17, with a minimum of API 24. AGP 9 with built-in Kotlin
 in a Flutter host requires Flutter 3.47+. On Flutter 3.44, use Flutter's
@@ -54,20 +54,34 @@ through `RootSignalKind.id`.
 | `android.engineering_build` | Weak | Android reported an `eng` or `userdebug` build. |
 | `android.test_keys` | Weak | Android reported the `test-keys` build tag. |
 | `android.non_production_su` | Weak | An executable system `su` was visible on a build whose type was other than `user`. |
+| `android.magisk_mount` | Strong | The process's mount table contains a complete, structurally valid record whose source field is exactly `magisk`. |
+| `android.root_tool_executable` | Strong | File metadata at a fixed Magisk, KernelSU, APatch, or legacy SuperSU path describes a root-owned regular file with its owner-execute bit set. |
+| `android.privileged_su` | Strong | File metadata at a fixed system `su` path describes a root-owned regular file with its set-user-ID and other-execute bits set. The app may still lack permission to execute it. |
 | `ios.effective_root` | Strong | The app process reported an effective UID of zero. |
 | `ios.bootstrap_visible` | Moderate | An existence query resolved the rootless bootstrap location or a legacy jailbreak artifact. Both locations map to the same signal. |
 | `ios.restricted_directory_accessible` | Moderate | An OS access query reported read and search permission on the root user's home directory. No contents were read. |
+| `ios.rootless_bootstrap_pair` | Strong | Separate existence queries found `/var/jb/usr/bin/dpkg` and a companion under `/var/jb`, either `Library/LaunchDaemons`, `Applications/Sileo.app`, or `Applications/Zebra.app`. |
+| `ios.legacy_bootstrap_pair` | Strong | Separate existence queries found Cydia in `/Applications` and one of `apt`, `apt-get`, or `dpkg` in `/usr/bin`. |
 
 Strength describes the observation's directness. It is not a probability or a
 score. Root credentials and access checks can reflect the same privilege
 change. Android engineering builds can ship `su`, and jailbreak environments
-can expose both a bootstrap and unexpected directory access. Even multiple weak
+can expose both a bootstrap and unexpected directory access. One iOS pair
+maps to one signal, even when multiple companions or package tools are present. The original
+`ios.bootstrap_visible` can overlap with either pair. The Android Magisk mount
+and root-tool signals can also describe the same installation. Even multiple weak
 observations leave the report at `noEvidence` unless actual evidence is present.
-Absent, inaccessible or hidden markers do not contribute evidence. These are
-local signals and applications decide how to interpret them.
+Absent or inaccessible markers do not contribute evidence or cause a probe
+failure. A reported unexpected I/O error yields `failed` with `probeFailed`,
+even when the report retains evidence from another check. These are local
+signals and applications decide how to interpret them.
 
-The plugin checks a fixed set of paths off the platform main threads. It does
-not write files, launch subprocesses, request elevated privileges or
+The plugin checks a fixed set of paths off the platform main threads. Mount
+inspection is limited to the first 256 KiB of `/proc/self/mountinfo`, with a
+limit of 64 KiB of content per newline-terminated record. Android file checks follow
+symlinks to read the target's inode metadata. On iOS, the probes use
+Darwin `access` and `geteuid`. Neither is on Apple's required-reason API list.
+The plugin does not write files, launch subprocesses, request elevated privileges or
 permissions, query installed apps, collect telemetry, or use a network
 connection. Reports contain stable IDs and typed outcomes without raw probe
 values.
@@ -89,5 +103,8 @@ Set the generated iOS host's deployment target to at least iOS 15.0.
 
 - [OWASP MASWE-0051](https://mas.owasp.org/MASWE/MASVS-RESILIENCE/MASWE-0051/) and [OWASP jailbreak detection overview](https://mas.owasp.org/MASTG-KNOW-0084/)
 - [Android system APIs](https://developer.android.com/reference/android/system/Os) and [Android build variants](https://source.android.com/docs/setup/create/new-device#build-variants)
+- [Linux mount records](https://man7.org/linux/man-pages/man5/proc_pid_mountinfo.5.html) and [file mode bits](https://man7.org/linux/man-pages/man7/inode.7.html)
+- [Magisk filesystem layout](https://topjohnwu.github.io/Magisk/details.html), [Magisk mount setup](https://github.com/topjohnwu/Magisk/blob/master/native/src/init/mount.cpp), [KernelSU daemon path](https://github.com/tiann/KernelSU/blob/main/userspace/ksud/src/defs.rs), [APatch daemon path](https://github.com/bmax121/APatch/blob/main/apd/src/defs.rs), and [Chainfire's SuperSU documentation](https://su.chainfire.eu/)
 - [Apple platform runtime security](https://support.apple.com/guide/security/security-of-runtime-process-sec15bfe098e/web), [Darwin access queries](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/access.2.html), and [Apple's required-reason API list](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype)
+- [Dopamine and the Procursus bootstrap](https://dopamine.dhinak.net/), [palera1n manual](https://github.com/palera1n/palera1n/blob/main/docs/palera1n.1), and [OWASP's Cydia and packaging overview](https://mas.owasp.org/MASTG/tools/ios/MASTG-TOOL-0047/)
 - [Flutter's built-in Kotlin migration for plugin authors](https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-plugin-authors)

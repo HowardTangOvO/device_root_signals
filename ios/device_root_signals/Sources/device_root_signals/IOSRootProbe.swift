@@ -13,37 +13,53 @@ struct IOSRootReport {
 
 func checkIOS(
     effectiveUid: () -> uid_t = { geteuid() },
-    bootstrap: () -> AccessResult = iosBootstrapAccess,
-    restrictedDirectory: () -> AccessResult = {
-        checkAccess("/private/var/root", R_OK | X_OK)
-    }
+    accessPath: (String, Int32) -> AccessResult = checkAccess,
+    includeExtended: Bool = true
 ) -> IOSRootReport {
     var signals: [String] = []
     var probeFailed = false
 
+    func observe(_ path: String, _ mode: Int32 = F_OK) -> Bool {
+        switch accessPath(path, mode) {
+        case .available: return true
+        case .unavailable: return false
+        case .failed:
+            probeFailed = true
+            return false
+        }
+    }
+
     if effectiveUid() == 0 {
         signals.append("ios.effective_root")
     }
-    for (result, signal) in [
-        (bootstrap(), "ios.bootstrap_visible"),
-        (restrictedDirectory(), "ios.restricted_directory_accessible"),
-    ] {
-        switch result {
-        case .available: signals.append(signal)
-        case .unavailable: break
-        case .failed: probeFailed = true
+    let rootlessPrefix = accessPath("/var/jb", F_OK)
+    let cydia = includeExtended || rootlessPrefix != .available
+        ? accessPath("/Applications/Cydia.app", F_OK) : .unavailable
+    if rootlessPrefix == .available || cydia == .available {
+        signals.append("ios.bootstrap_visible")
+    } else if rootlessPrefix == .failed || cydia == .failed {
+        probeFailed = true
+    }
+    if observe("/private/var/root", R_OK | X_OK) {
+        signals.append("ios.restricted_directory_accessible")
+    }
+
+    if includeExtended {
+        if rootlessPrefix == .failed || cydia == .failed { probeFailed = true }
+        // The prefix alone does not corroborate the bootstrap's package tools.
+        let rootlessTool = observe("/var/jb/usr/bin/dpkg")
+        let rootlessCompanion = [
+            "/var/jb/Library/LaunchDaemons", "/var/jb/Applications/Sileo.app", "/var/jb/Applications/Zebra.app",
+        ].map { observe($0) }.contains(true)
+        if rootlessTool && rootlessCompanion {
+            signals.append("ios.rootless_bootstrap_pair")
+        }
+        let legacyTool = ["/usr/bin/apt", "/usr/bin/apt-get", "/usr/bin/dpkg"].map { observe($0) }.contains(true)
+        if cydia == .available && legacyTool {
+            signals.append("ios.legacy_bootstrap_pair")
         }
     }
     return IOSRootReport(status: probeFailed ? "probe_failed" : "complete", signals: signals)
-}
-
-private func iosBootstrapAccess() -> AccessResult {
-    // A fixed rootless location and one legacy marker share a single signal.
-    let rootless = checkAccess("/var/jb", F_OK)
-    if rootless == .available { return .available }
-    let legacy = checkAccess("/Applications/Cydia.app", F_OK)
-    if legacy == .available { return .available }
-    return rootless == .failed || legacy == .failed ? .failed : .unavailable
 }
 
 private func checkAccess(_ path: String, _ mode: Int32) -> AccessResult {
